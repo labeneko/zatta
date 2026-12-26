@@ -3,28 +3,6 @@ const toMinute = (time) => {
   return hour * 60 + minute;
 };
 
-// 新浜松 → 助信（遠鉄電車、西鹿島行）。曜日による時刻の違いはない。
-// https://train.entetsu.co.jp/station/shinhamamatsu/timetable
-// https://train.entetsu.co.jp/station/sukenobu/timetable
-export const ENTETSU_RAIL = [
-  [toMinute("06:00"), toMinute("06:06")],
-  [toMinute("06:24"), toMinute("06:29")],
-  [toMinute("06:48"), toMinute("06:53")],
-  ...Array.from({ length: 14 }, (_, index) => index + 7).flatMap((hour) =>
-    [0, 12, 24, 36, 48].map((minute) => {
-      const departure = hour * 60 + minute;
-      return [departure, departure + 6];
-    }),
-  ),
-  ...[0, 12, 24, 40].map((minute) => [21 * 60 + minute, 21 * 60 + minute + 6]),
-  ...[22, 23].flatMap((hour) =>
-    [0, 20, 40].map((minute) => {
-      const departure = hour * 60 + minute;
-      return [departure, departure + 6];
-    }),
-  ),
-];
-
 const sunStreet = "サンストリート浜北行";
 const uchinodai = "内野台車庫行";
 const toBusRuns = (rows) => rows.map(([departure, arrival, destination]) => [
