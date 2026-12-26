@@ -5,7 +5,6 @@ const startDate = get("start-date");
 const startTime = get("start-time");
 const odakyuPreference = get("odakyu-pref");
 const transferFields = Object.keys(transferDefaults).map((key) => [key, get(`transfer-${key}`)]);
-const etaTime = get("eta-time");
 const hamamatsuEta = get("hamamatsu-eta");
 const etaDate = get("eta-date");
 const etaDuration = get("eta-duration");
@@ -135,7 +134,7 @@ function routeLegs(trip, transfer) {
   const boarding = viaShinjuku ? boardingInfo.shinjuku : boardingInfo.shinyuri;
   const feeder = viaShinjuku ? shinjukuLegs(trip, transfer) : nagayamaLegs(trip, transfer);
   const odakyuName = trip.odakyu[2];
-  return [
+  const legs = [
     ...feeder,
     ride(
       trip.odakyu, trip.romance ? "romance" : "rail", trip.romance ? "特急" : "小田急",
@@ -151,16 +150,26 @@ function routeLegs(trip, transfer) {
       ["小田原駅のエレベーター案内", "https://railway.jr-central.co.jp/station-guide/shinkansen/odawara/barrier-free.html"],
     ),
     ride(trip.shinkansen, "shinkansen", "新幹線", `${trip.shinkansen[2]} → 浜松駅`, "小田原駅13番線から乗車。"),
-    connection(
-      trip.shinkansen, trip.local, transfer.hamamatsu, "浜松駅北口からバスターミナルへ",
-      "新幹線ホームのエレベーターから北口へ。北口前のバスターミナル12番のりばから乗車。",
-      ["浜松駅のバスのりば", "https://transfer-cloud.navitime.biz/entetsu/courses?busstop=00460001"],
-    ),
-    ride(
-      trip.local, "bus", "バス", "遠鉄バス61系統 → フードワン高林店",
-      `${trip.local[2]}。「遠鉄ストアフードワン高林店」下車、店舗は停留所のすぐ前。`,
-    ),
   ];
+  const busDirections = "新幹線ホームのエレベーターから北口へ。北口前のバスターミナル12番のりばから乗車。";
+  const busStopLink = ["浜松駅のバスのりば", "https://transfer-cloud.navitime.biz/entetsu/courses?busstop=00460001"];
+  if (trip.local) {
+    legs.push(connection(
+      trip.shinkansen, trip.local, transfer.hamamatsu,
+      "浜松駅北口からバスターミナルへ", busDirections, busStopLink,
+    ));
+  }
+  legs.push({
+    category: "bus",
+    label: "バス",
+    name: "遠鉄バス61系統 → フードワン高林店",
+    departure: trip.local?.[0],
+    detail: trip.local
+      ? `${trip.local[1]}。「遠鉄ストアフードワン高林店」下車、店舗は停留所のすぐ前。`
+      : `浜松駅で乗り換えに${transfer.hamamatsu}分かけると、今日乗れる便はありません。${busDirections}`,
+    link: trip.local ? undefined : busStopLink,
+  });
+  return legs;
 }
 
 function externalLink(text, url) {
@@ -178,17 +187,16 @@ function makeStep(leg) {
   const times = document.createElement("div");
   times.className = "step-time";
 
-  if (leg.departure !== undefined) {
-    for (const [minute, caption] of [[leg.departure, "発"], [leg.arrival, "着"]]) {
-      const time = document.createElement("div");
-      const value = document.createElement("time");
-      value.textContent = formatTime(minute);
-      value.dateTime = formatTime(minute);
-      const label = document.createElement("small");
-      label.textContent = caption;
-      time.append(value, label);
-      times.append(time);
-    }
+  for (const [minute, caption] of [[leg.departure, "発"], [leg.arrival, "着"]]) {
+    if (minute === undefined) continue;
+    const time = document.createElement("div");
+    const value = document.createElement("time");
+    value.textContent = formatTime(minute);
+    value.dateTime = formatTime(minute);
+    const label = document.createElement("small");
+    label.textContent = caption;
+    time.append(value, label);
+    times.append(time);
   }
 
   const tag = document.createElement("span");
@@ -215,7 +223,6 @@ function updateReservation(trip) {
 }
 
 function displayNoRoute(message) {
-  etaTime.textContent = "--:--";
   hamamatsuEta.textContent = "--:--";
   etaDate.textContent = "";
   etaDuration.textContent = "到着予定を表示できません";
@@ -227,7 +234,7 @@ function displayNoRoute(message) {
 function showRouteEstimates(plans = {}) {
   for (const button of buttons) {
     const plan = plans[button.dataset.mode];
-    button.querySelector("strong").textContent = plan ? formatTime(plan.arrival) : "—";
+    button.querySelector("strong").textContent = plan ? formatTime(plan.shinkansen[1]) : "—";
   }
 }
 
@@ -284,15 +291,10 @@ function update(force = false) {
     warning.hidden = false;
   }
 
-  etaTime.textContent = formatTime(trip.arrival);
   hamamatsuEta.textContent = formatTime(trip.shinkansen[1]);
   etaDate.textContent = dateText(trip.date, false);
   etaDuration.textContent = `出発設定から 約${elapsed(trip.shinkansen[1] - chosenMinute)}`;
-  const notes = [
-    `${routeNames[trip.route]}。聖蹟桜ヶ丘 ${formatTime(trip.feeder[0][0])} 発。`,
-    trip.arrival < 570 || trip.arrival >= 1260 ? "通常営業時間外の到着予定です。" : "",
-  ];
-  summary.textContent = notes.filter(Boolean).join(" ");
+  summary.textContent = `${routeNames[trip.route]}。聖蹟桜ヶ丘 ${formatTime(trip.feeder[0][0])} 発。`;
   steps.replaceChildren(...routeLegs(trip, transfer).map(makeStep));
   updateReservation(trip);
 }

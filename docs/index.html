@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff3e5">
-  <meta name="description" content="聖蹟桜ヶ丘駅から小田原乗り換えで遠鉄ストア フードワン高林店へ。出発時刻と乗り換え時間から到着予定を計算します。">
+  <meta name="description" content="聖蹟桜ヶ丘駅から小田原経由で浜松駅に着く時刻を計算します。浜松駅から遠鉄ストア フードワン高林店へのバスも案内します。">
   <title>おでかけ時刻表｜聖蹟桜ヶ丘からフードワン高林店へ</title>
-  <link rel="stylesheet" href="./style.css?v=3">
-  <script defer src="./app.bundle.js?v=3"></script>
+  <link rel="stylesheet" href="./style.css?v=4">
+  <script defer src="./app.bundle.js?v=4"></script>
 </head>
 <body>
   <header class="site-header">
@@ -25,16 +25,14 @@
       <div class="hero-content">
         <p class="via"><span aria-hidden="true">✿</span> 小田原乗り換え・ベビーカーでのおでかけ</p>
         <h1 id="trip-title"><span>聖蹟桜ヶ丘から</span><span>フードワン高林店へ</span></h1>
-        <div class="eta-cards" aria-live="polite" aria-atomic="true">
-          <div class="eta-card eta-store">
-            <p class="eta-label">お店に着く時刻</p>
-            <p class="eta-time" id="eta-time">--:--</p>
-            <p class="eta-meta" id="eta-date"></p>
-          </div>
-          <div class="eta-card eta-hamamatsu">
+        <div class="eta-card" aria-live="polite" aria-atomic="true">
+          <div>
             <p class="eta-label">浜松駅に着く時刻</p>
             <p class="eta-time" id="hamamatsu-eta">--:--</p>
-            <p class="eta-meta" id="eta-duration">時刻表を読み込み中</p>
+          </div>
+          <div class="eta-meta">
+            <p id="eta-date"></p>
+            <p id="eta-duration">時刻表を読み込み中</p>
           </div>
         </div>
         <noscript><p>到着予定の計算には JavaScript が必要です。</p></noscript>
@@ -74,7 +72,7 @@
           <label>浜松 <span class="minute-input"><input id="transfer-hamamatsu" type="number" min="5" max="90" step="1" value="15" required><span>分</span></span></label>
         </fieldset>
       </form>
-      <p id="transfer-note" class="subtle">初期値はエレベーター移動を見込んだ時間です。各時間を変えると、乗れる便と到着予定が切り替わります。</p>
+      <p id="transfer-note" class="subtle">初期値はエレベーター移動を見込んだ時間です。浜松の設定はバスの乗り継ぎに使います。</p>
       <p id="input-warning" class="input-warning" role="status" hidden></p>
     </section>
 
@@ -82,7 +80,7 @@
       <div class="section-heading">
         <div>
           <h2 id="route-title">経由地を選ぶ</h2>
-          <p class="subtle">浜松駅からお店までは遠鉄バス61系統</p>
+          <p class="subtle">浜松駅への到着時刻で比較します。お店へは浜松駅から遠鉄バス61系統です。</p>
         </div>
       </div>
       <div class="route-options" role="group" aria-label="小田原までの経由地">
@@ -100,7 +98,7 @@
       </label>
       <p id="route-summary" class="route-summary" aria-live="polite"></p>
       <ol id="route-steps" class="timeline"></ol>
-      <p class="subtle timetable-note">時刻表に基づく予定です。運休・遅延・空席状況は各社でご確認ください。バスの到着時刻は目安です。</p>
+      <p class="subtle timetable-note">時刻表に基づく予定です。運休・遅延・空席状況は各社でご確認ください。</p>
     </section>
 
     <section class="info-grid" aria-label="予約と店舗情報">

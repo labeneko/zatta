@@ -2088,44 +2088,43 @@
   };
   var sunStreet = "\u30B5\u30F3\u30B9\u30C8\u30EA\u30FC\u30C8\u6D5C\u5317\u884C";
   var uchinodai = "\u5185\u91CE\u53F0\u8ECA\u5EAB\u884C";
-  var toBusRuns = (rows) => rows.map(([departure, arrival, destination]) => [
+  var toBusRuns = (rows) => rows.map(([departure, destination]) => [
     toMinute4(departure),
-    toMinute4(arrival),
     destination
   ]);
   var ENTETSU_BUS_WEEKDAY = toBusRuns([
-    ["06:33", "06:43", uchinodai],
+    ["06:33", uchinodai],
     // 開校日と閉校日で行先は変わるが、店舗までの区間は共通。
-    ["07:13", "07:24", "\u4E0A\u5CF6\u30FB\u5185\u91CE\u53F0\u65B9\u9762"],
-    ["09:25", "09:36", sunStreet],
-    ["10:20", "10:30", sunStreet],
-    ["11:20", "11:30", sunStreet],
-    ["12:20", "12:30", sunStreet],
-    ["13:20", "13:30", sunStreet],
-    ["14:20", "14:30", sunStreet],
-    ["15:20", "15:32", sunStreet],
-    ["16:20", "16:32", sunStreet],
-    ["17:20", "17:37", uchinodai],
-    ["17:50", "18:07", uchinodai],
-    ["18:20", "18:37", uchinodai],
-    ["18:50", "19:05", uchinodai],
-    ["19:20", "19:31", uchinodai],
-    ["20:20", "20:31", uchinodai]
+    ["07:13", "\u4E0A\u5CF6\u30FB\u5185\u91CE\u53F0\u65B9\u9762"],
+    ["09:25", sunStreet],
+    ["10:20", sunStreet],
+    ["11:20", sunStreet],
+    ["12:20", sunStreet],
+    ["13:20", sunStreet],
+    ["14:20", sunStreet],
+    ["15:20", sunStreet],
+    ["16:20", sunStreet],
+    ["17:20", uchinodai],
+    ["17:50", uchinodai],
+    ["18:20", uchinodai],
+    ["18:50", uchinodai],
+    ["19:20", uchinodai],
+    ["20:20", uchinodai]
   ]);
   var ENTETSU_BUS_WEEKEND = toBusRuns([
-    ["07:25", "07:33", sunStreet],
-    ["09:25", "09:34", sunStreet],
-    ["10:20", "10:29", sunStreet],
-    ["11:20", "11:29", sunStreet],
-    ["12:20", "12:29", sunStreet],
-    ["13:20", "13:29", sunStreet],
-    ["14:20", "14:30", sunStreet],
-    ["15:20", "15:31", sunStreet],
-    ["16:20", "16:32", sunStreet],
-    ["17:20", "17:32", sunStreet],
-    ["18:20", "18:31", uchinodai],
-    ["19:20", "19:30", uchinodai],
-    ["20:20", "20:30", uchinodai]
+    ["07:25", sunStreet],
+    ["09:25", sunStreet],
+    ["10:20", sunStreet],
+    ["11:20", sunStreet],
+    ["12:20", sunStreet],
+    ["13:20", sunStreet],
+    ["14:20", sunStreet],
+    ["15:20", sunStreet],
+    ["16:20", sunStreet],
+    ["17:20", sunStreet],
+    ["18:20", uchinodai],
+    ["19:20", uchinodai],
+    ["20:20", uchinodai]
   ]);
   function getHamamatsuBusRuns(dateKey, isHoliday) {
     const weekday3 = (/* @__PURE__ */ new Date(`${dateKey}T00:00:00Z`)).getUTCDay();
@@ -2173,7 +2172,7 @@
     return weekday3 === 0 || weekday3 === 6 || holidays.has(date) || endOfYear ? "weekend" : "weekday";
   }
   function compareTrips(first, second) {
-    return first.arrival - second.arrival || Number(first.romance) - Number(second.romance) || first.feeder.length - second.feeder.length || second.feeder[0][0] - first.feeder[0][0] || first.odakyu[1] - second.odakyu[1];
+    return first.shinkansen[1] - second.shinkansen[1] || Number(first.romance) - Number(second.romance) || first.feeder.length - second.feeder.length || second.feeder[0][0] - first.feeder[0][0] || first.odakyu[1] - second.odakyu[1];
   }
   function compareFeeder(first, second) {
     return second[0][0] - first[0][0] || first.at(-1)[1] - second.at(-1)[1];
@@ -2225,21 +2224,22 @@
         if (!feeder) continue;
         for (const bullet of shinkansen) {
           if (bullet[0] < express.train[1] + transfer.odawara) continue;
-          const bus = buses.find(([departure]) => departure >= bullet[1] + transfer.hamamatsu);
-          if (!bus) continue;
           choices.push({
             route,
             date,
             feeder,
             odakyu: express.train,
             romance: express.romance,
-            shinkansen: bullet,
-            local: bus,
-            arrival: bus[1]
+            shinkansen: bullet
           });
         }
       }
-      results[route] = choices.sort(compareTrips)[0] ?? null;
+      const trip = choices.sort(compareTrips)[0];
+      if (trip) {
+        const earliestBus = trip.shinkansen[1] + transfer.hamamatsu;
+        const local = buses.find(([departure]) => departure >= earliestBus) ?? null;
+        results[route] = { ...trip, local };
+      }
     }
     results.auto = Object.keys(routeNames).map((route) => results[route]).filter(Boolean).sort(compareTrips)[0] ?? null;
     return results;
@@ -2251,7 +2251,6 @@
   var startTime = get("start-time");
   var odakyuPreference = get("odakyu-pref");
   var transferFields = Object.keys(transferDefaults).map((key) => [key, get(`transfer-${key}`)]);
-  var etaTime = get("eta-time");
   var hamamatsuEta = get("hamamatsu-eta");
   var etaDate = get("eta-date");
   var etaDuration = get("eta-duration");
@@ -2386,7 +2385,7 @@
     const boarding = viaShinjuku ? boardingInfo.shinjuku : boardingInfo.shinyuri;
     const feeder = viaShinjuku ? shinjukuLegs(trip, transfer) : nagayamaLegs(trip, transfer);
     const odakyuName = trip.odakyu[2];
-    return [
+    const legs = [
       ...feeder,
       ride(
         trip.odakyu,
@@ -2404,23 +2403,29 @@
         "\u30A8\u30EC\u30D9\u30FC\u30BF\u30FC\u3067\u5C0F\u7530\u6025\u6539\u672D\u3078\u3002\u300C\u897F\u53E3\u30FB\u65B0\u5E79\u7DDA\u300D\u306E\u8868\u793A\u306B\u6CBF\u3063\u3066\u897F\u53E3\u5074\u306E\u30A8\u30EC\u30D9\u30FC\u30BF\u30FC\u3067\u65B0\u5E79\u7DDA\u6539\u672D\u968E\u3078\u3002\u6539\u672D\u5185\u306E\u30A8\u30EC\u30D9\u30FC\u30BF\u30FC\u3067\u4E0B\u308A13\u756A\u7DDA\u3078\u3002",
         ["\u5C0F\u7530\u539F\u99C5\u306E\u30A8\u30EC\u30D9\u30FC\u30BF\u30FC\u6848\u5185", "https://railway.jr-central.co.jp/station-guide/shinkansen/odawara/barrier-free.html"]
       ),
-      ride(trip.shinkansen, "shinkansen", "\u65B0\u5E79\u7DDA", `${trip.shinkansen[2]} \u2192 \u6D5C\u677E\u99C5`, "\u5C0F\u7530\u539F\u99C513\u756A\u7DDA\u304B\u3089\u4E57\u8ECA\u3002"),
-      connection(
+      ride(trip.shinkansen, "shinkansen", "\u65B0\u5E79\u7DDA", `${trip.shinkansen[2]} \u2192 \u6D5C\u677E\u99C5`, "\u5C0F\u7530\u539F\u99C513\u756A\u7DDA\u304B\u3089\u4E57\u8ECA\u3002")
+    ];
+    const busDirections = "\u65B0\u5E79\u7DDA\u30DB\u30FC\u30E0\u306E\u30A8\u30EC\u30D9\u30FC\u30BF\u30FC\u304B\u3089\u5317\u53E3\u3078\u3002\u5317\u53E3\u524D\u306E\u30D0\u30B9\u30BF\u30FC\u30DF\u30CA\u30EB12\u756A\u306E\u308A\u3070\u304B\u3089\u4E57\u8ECA\u3002";
+    const busStopLink = ["\u6D5C\u677E\u99C5\u306E\u30D0\u30B9\u306E\u308A\u3070", "https://transfer-cloud.navitime.biz/entetsu/courses?busstop=00460001"];
+    if (trip.local) {
+      legs.push(connection(
         trip.shinkansen,
         trip.local,
         transfer.hamamatsu,
         "\u6D5C\u677E\u99C5\u5317\u53E3\u304B\u3089\u30D0\u30B9\u30BF\u30FC\u30DF\u30CA\u30EB\u3078",
-        "\u65B0\u5E79\u7DDA\u30DB\u30FC\u30E0\u306E\u30A8\u30EC\u30D9\u30FC\u30BF\u30FC\u304B\u3089\u5317\u53E3\u3078\u3002\u5317\u53E3\u524D\u306E\u30D0\u30B9\u30BF\u30FC\u30DF\u30CA\u30EB12\u756A\u306E\u308A\u3070\u304B\u3089\u4E57\u8ECA\u3002",
-        ["\u6D5C\u677E\u99C5\u306E\u30D0\u30B9\u306E\u308A\u3070", "https://transfer-cloud.navitime.biz/entetsu/courses?busstop=00460001"]
-      ),
-      ride(
-        trip.local,
-        "bus",
-        "\u30D0\u30B9",
-        "\u9060\u9244\u30D0\u30B961\u7CFB\u7D71 \u2192 \u30D5\u30FC\u30C9\u30EF\u30F3\u9AD8\u6797\u5E97",
-        `${trip.local[2]}\u3002\u300C\u9060\u9244\u30B9\u30C8\u30A2\u30D5\u30FC\u30C9\u30EF\u30F3\u9AD8\u6797\u5E97\u300D\u4E0B\u8ECA\u3001\u5E97\u8217\u306F\u505C\u7559\u6240\u306E\u3059\u3050\u524D\u3002`
-      )
-    ];
+        busDirections,
+        busStopLink
+      ));
+    }
+    legs.push({
+      category: "bus",
+      label: "\u30D0\u30B9",
+      name: "\u9060\u9244\u30D0\u30B961\u7CFB\u7D71 \u2192 \u30D5\u30FC\u30C9\u30EF\u30F3\u9AD8\u6797\u5E97",
+      departure: trip.local?.[0],
+      detail: trip.local ? `${trip.local[1]}\u3002\u300C\u9060\u9244\u30B9\u30C8\u30A2\u30D5\u30FC\u30C9\u30EF\u30F3\u9AD8\u6797\u5E97\u300D\u4E0B\u8ECA\u3001\u5E97\u8217\u306F\u505C\u7559\u6240\u306E\u3059\u3050\u524D\u3002` : `\u6D5C\u677E\u99C5\u3067\u4E57\u308A\u63DB\u3048\u306B${transfer.hamamatsu}\u5206\u304B\u3051\u308B\u3068\u3001\u4ECA\u65E5\u4E57\u308C\u308B\u4FBF\u306F\u3042\u308A\u307E\u305B\u3093\u3002${busDirections}`,
+      link: trip.local ? void 0 : busStopLink
+    });
+    return legs;
   }
   function externalLink(text, url) {
     const link = document.createElement("a");
@@ -2435,17 +2440,16 @@
     item.className = "step";
     const times = document.createElement("div");
     times.className = "step-time";
-    if (leg.departure !== void 0) {
-      for (const [minute, caption] of [[leg.departure, "\u767A"], [leg.arrival, "\u7740"]]) {
-        const time = document.createElement("div");
-        const value = document.createElement("time");
-        value.textContent = formatTime(minute);
-        value.dateTime = formatTime(minute);
-        const label = document.createElement("small");
-        label.textContent = caption;
-        time.append(value, label);
-        times.append(time);
-      }
+    for (const [minute, caption] of [[leg.departure, "\u767A"], [leg.arrival, "\u7740"]]) {
+      if (minute === void 0) continue;
+      const time = document.createElement("div");
+      const value = document.createElement("time");
+      value.textContent = formatTime(minute);
+      value.dateTime = formatTime(minute);
+      const label = document.createElement("small");
+      label.textContent = caption;
+      time.append(value, label);
+      times.append(time);
     }
     const tag = document.createElement("span");
     tag.className = "step-mode";
@@ -2467,7 +2471,6 @@
     get("romancecar-fare").replaceChildren(fareText(info) + " ", externalLink("\u6599\u91D1\u8868", fareUrl));
   }
   function displayNoRoute(message) {
-    etaTime.textContent = "--:--";
     hamamatsuEta.textContent = "--:--";
     etaDate.textContent = "";
     etaDuration.textContent = "\u5230\u7740\u4E88\u5B9A\u3092\u8868\u793A\u3067\u304D\u307E\u305B\u3093";
@@ -2478,7 +2481,7 @@
   function showRouteEstimates(plans = {}) {
     for (const button of buttons) {
       const plan = plans[button.dataset.mode];
-      button.querySelector("strong").textContent = plan ? formatTime(plan.arrival) : "\u2014";
+      button.querySelector("strong").textContent = plan ? formatTime(plan.shinkansen[1]) : "\u2014";
     }
   }
   function update(force = false) {
@@ -2527,15 +2530,10 @@
       warning.textContent = "\u77ED\u3081\u306E\u4E57\u308A\u63DB\u3048\u6642\u9593\u304C\u8A2D\u5B9A\u3055\u308C\u3066\u3044\u307E\u3059\u3002\u30D9\u30D3\u30FC\u30AB\u30FC\u3067\u306E\u79FB\u52D5\u3084\u30A8\u30EC\u30D9\u30FC\u30BF\u30FC\u5F85\u3061\u306B\u306F\u4F59\u88D5\u3092\u898B\u3066\u304F\u3060\u3055\u3044\u3002";
       warning.hidden = false;
     }
-    etaTime.textContent = formatTime(trip.arrival);
     hamamatsuEta.textContent = formatTime(trip.shinkansen[1]);
     etaDate.textContent = dateText(trip.date, false);
     etaDuration.textContent = `\u51FA\u767A\u8A2D\u5B9A\u304B\u3089 \u7D04${elapsed(trip.shinkansen[1] - chosenMinute)}`;
-    const notes = [
-      `${routeNames[trip.route]}\u3002\u8056\u8E5F\u685C\u30F6\u4E18 ${formatTime(trip.feeder[0][0])} \u767A\u3002`,
-      trip.arrival < 570 || trip.arrival >= 1260 ? "\u901A\u5E38\u55B6\u696D\u6642\u9593\u5916\u306E\u5230\u7740\u4E88\u5B9A\u3067\u3059\u3002" : ""
-    ];
-    summary.textContent = notes.filter(Boolean).join(" ");
+    summary.textContent = `${routeNames[trip.route]}\u3002\u8056\u8E5F\u685C\u30F6\u4E18 ${formatTime(trip.feeder[0][0])} \u767A\u3002`;
     steps.replaceChildren(...routeLegs(trip, transfer).map(makeStep));
     updateReservation(trip);
   }

@@ -84,16 +84,17 @@ h1 span { display: block; }
   background: radial-gradient(ellipse at 56% 47%, #fff8eb 0 63%, transparent 69%);
 }
 .hero-art img { display: block; width: 100%; height: auto; transform: rotate(-2deg); object-fit: contain; }
-.eta-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .eta-card {
-  min-width: 0;
-  padding: 10px 11px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(10px, 2.2vw, 20px);
+  max-width: 100%;
+  padding: 10px 14px 9px;
   border: 1px solid #dec8ad;
   border-radius: 16px 19px 15px 17px;
   background: #fff8e3;
   box-shadow: 0 3px 0 #e8c0ad;
 }
-.eta-hamamatsu { background: #f5f8f0; border-color: #d1dac8; }
 .eta-label { font-size: .79rem; font-weight: 900; }
 .eta-time {
   margin-block: 2px 3px;
@@ -103,6 +104,7 @@ h1 span { display: block; }
   font-variant-numeric: tabular-nums;
 }
 .eta-meta { color: var(--muted); font-size: .77rem; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
+.eta-meta p + p { margin-top: 2px; }
 
 .panel { background: var(--card); border: 1px solid var(--border); border-radius: 23px 23px 24px 21px; padding: clamp(15px, 3.5vw, 29px); }
 .settings { border-color: #cbd9e6; background: #f1f6fb; box-shadow: 0 3px 0 #cedce9; }

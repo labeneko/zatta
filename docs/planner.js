@@ -49,7 +49,7 @@ function japaneseDayType(date) {
 }
 
 function compareTrips(first, second) {
-  return first.arrival - second.arrival
+  return first.shinkansen[1] - second.shinkansen[1]
     || Number(first.romance) - Number(second.romance) || first.feeder.length - second.feeder.length
     || second.feeder[0][0] - first.feeder[0][0] || first.odakyu[1] - second.odakyu[1];
 }
@@ -113,8 +113,6 @@ export function findTrips({ date, minute, transfer: requestedTransfer, odakyuPre
 
       for (const bullet of shinkansen) {
         if (bullet[0] < express.train[1] + transfer.odawara) continue;
-        const bus = buses.find(([departure]) => departure >= bullet[1] + transfer.hamamatsu);
-        if (!bus) continue;
         choices.push({
           route,
           date,
@@ -122,12 +120,15 @@ export function findTrips({ date, minute, transfer: requestedTransfer, odakyuPre
           odakyu: express.train,
           romance: express.romance,
           shinkansen: bullet,
-          local: bus,
-          arrival: bus[1],
         });
       }
     }
-    results[route] = choices.sort(compareTrips)[0] ?? null;
+    const trip = choices.sort(compareTrips)[0];
+    if (trip) {
+      const earliestBus = trip.shinkansen[1] + transfer.hamamatsu;
+      const local = buses.find(([departure]) => departure >= earliestBus) ?? null;
+      results[route] = { ...trip, local };
+    }
   }
 
   results.auto = Object.keys(routeNames).map((route) => results[route]).filter(Boolean).sort(compareTrips)[0] ?? null;
