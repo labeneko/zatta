@@ -1,4 +1,4 @@
-import { findTrips, formatTime, japanNow, routeNames, scheduleRange, transferDefaults } from "./planner.js?v=2";
+import { findTrips, formatTime, japanNow, routeNames, scheduleRange, transferDefaults } from "./planner.js";
 
 const get = (id) => document.getElementById(id);
 const startDate = get("start-date");
@@ -35,8 +35,6 @@ let live = true;
 let mode = "auto";
 let lastRendered = "";
 
-startDate.min = scheduleRange.first;
-startDate.max = scheduleRange.last;
 get("schedule-range").textContent = `ページ内で計算できる期間は ${dateText(scheduleRange.first)}〜${dateText(scheduleRange.last)} です。`;
 
 function dateText(date, includeYear = true) {
@@ -229,29 +227,32 @@ function displayNoRoute(message) {
 function showRouteEstimates(plans = {}) {
   for (const button of buttons) {
     const plan = plans[button.dataset.mode];
-    button.querySelector("strong").textContent = plan
-      ? `${plan.days ? "翌日 " : ""}${formatTime(plan.arrival)}`
-      : "—";
+    button.querySelector("strong").textContent = plan ? formatTime(plan.arrival) : "—";
   }
 }
 
 function update(force = false) {
   const now = japanNow();
-  get("clock-status").textContent = live ? "現在時刻に連動 · 日本時間（JST）" : "指定した出発日時 · 日本時間（JST）";
-  if (live) {
-    startDate.value = now.date;
-    startTime.value = now.time;
-  }
+  get("clock-status").textContent = live ? "現在時刻に連動 · 日本時間（JST）" : "指定した出発時刻 · 日本時間（JST）";
+  if (live && startTime.value !== now.time) startTime.value = now.time;
 
   const transfer = Object.fromEntries(transferFields.map(([key, input]) => [key, input.valueAsNumber]));
-  const cacheKey = JSON.stringify([startDate.value, startTime.value, transfer, live, mode, odakyuPreference.value]);
+  const cacheKey = JSON.stringify([now.date, startTime.value, transfer, live, mode, odakyuPreference.value]);
   if (!force && cacheKey === lastRendered) return;
   lastRendered = cacheKey;
   warning.hidden = true;
+  startDate.dateTime = now.date;
+  startDate.textContent = dateText(now.date, false);
 
-  if (!startDate.validity.valid || !startTime.validity.valid) {
+  if (now.date < scheduleRange.first || now.date > scheduleRange.last) {
     showRouteEstimates();
-    displayNoRoute(`日付は ${dateText(scheduleRange.first)}〜${dateText(scheduleRange.last)} の範囲で指定してください。`);
+    displayNoRoute(`今日の時刻表は収録期間外です。収録期間は ${dateText(scheduleRange.first)}〜${dateText(scheduleRange.last)} です。`);
+    return;
+  }
+
+  if (!startTime.validity.valid) {
+    showRouteEstimates();
+    displayNoRoute("出発時刻を入力してください。");
     return;
   }
 
@@ -261,10 +262,9 @@ function update(force = false) {
     return;
   }
 
-  const [hour, minutes] = startTime.value.split(":").map(Number);
-  const chosenMinute = hour * 60 + minutes;
+  const chosenMinute = startTime.valueAsNumber / 60_000;
   const plans = findTrips({
-    date: startDate.value,
+    date: now.date,
     minute: chosenMinute + (live ? 1 : 0),
     transfer,
     odakyuPreference: odakyuPreference.value,
@@ -272,7 +272,7 @@ function update(force = false) {
   showRouteEstimates(plans);
   const trip = plans[mode];
   if (!trip) {
-    displayNoRoute("収録した時刻表の範囲で、出発日または翌日に条件を満たす便が見つかりませんでした。");
+    displayNoRoute("今日の指定時刻以降に、条件を満たす便が見つかりませんでした。");
     return;
   }
 
@@ -287,9 +287,8 @@ function update(force = false) {
   etaTime.textContent = formatTime(trip.arrival);
   hamamatsuEta.textContent = formatTime(trip.shinkansen[1]);
   etaDate.textContent = dateText(trip.date, false);
-  etaDuration.textContent = `${trip.days ? "翌日 · " : ""}出発設定から 約${elapsed(trip.shinkansen[1] + trip.days * 1440 - chosenMinute)}`;
+  etaDuration.textContent = `出発設定から 約${elapsed(trip.shinkansen[1] - chosenMinute)}`;
   const notes = [
-    trip.days ? "翌日の便を表示。" : "",
     `${routeNames[trip.route]}。聖蹟桜ヶ丘 ${formatTime(trip.feeder[0][0])} 発。`,
     trip.arrival < 570 || trip.arrival >= 1260 ? "通常営業時間外の到着予定です。" : "",
   ];
@@ -299,21 +298,18 @@ function update(force = false) {
 }
 
 function shiftTime(minutes) {
-  const start = Date.parse(`${startDate.value}T${startTime.value}:00Z`);
-  if (!Number.isFinite(start)) return;
-  const shifted = new Date(start + minutes * 60_000).toISOString();
+  if (!startTime.validity.valid) return;
+  const start = startTime.valueAsNumber / 60_000;
+  const shifted = Math.max(0, Math.min(23 * 60 + 59, start + minutes));
   live = false;
-  startDate.value = shifted.slice(0, 10);
-  startTime.value = shifted.slice(11, 16);
+  startTime.value = formatTime(shifted);
   update();
 }
 
-for (const input of [startDate, startTime]) {
-  input.addEventListener("input", () => {
-    live = false;
-    update();
-  });
-}
+startTime.addEventListener("input", () => {
+  live = false;
+  update();
+});
 
 for (const [, field] of transferFields) field.addEventListener("input", () => update());
 for (const button of document.querySelectorAll("[data-shift]")) {

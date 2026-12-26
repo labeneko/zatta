@@ -116,7 +116,8 @@ fieldset { min-width: 0; display: grid; gap: 5px 8px; margin: 0; padding: 0; bor
 .date-fields { grid-template-columns: minmax(125px, 1.13fr) minmax(95px, .87fr); }
 .transfer-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 legend { padding: 0; margin-bottom: 3px; font-weight: 900; font-size: .88rem; }
-label { display: block; min-width: 0; color: var(--muted); font-size: .8rem; font-weight: 700; }
+label, .today-field { display: block; min-width: 0; color: var(--muted); font-size: .8rem; font-weight: 700; }
+.today-field time { display: flex; align-items: center; min-height: 40px; margin-top: 3px; padding: 5px 8px; border: 1px solid #d6d9d6; border-radius: 10px; background: #eaf0f5; color: var(--ink); white-space: nowrap; }
 input {
   display: block;
   width: 100%;

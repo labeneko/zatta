@@ -31,8 +31,6 @@ export function japanNow(now = Date.now()) {
   return {
     date: new Date(now + jstOffset).toISOString().slice(0, 10),
     time: formatTime(dayMinute),
-    minute: dayMinute,
-    remainingFraction: (now + jstOffset) % millisecondsPerMinute,
   };
 }
 
@@ -40,11 +38,6 @@ export function formatTime(minute) {
   const time = minute % minutesPerDay;
   const hour = String(Math.floor(time / 60)).padStart(2, "0");
   return `${hour}:${String(time % 60).padStart(2, "0")}`;
-}
-
-function offsetDate(date, days) {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + days * minutesPerDay * millisecondsPerMinute)
-    .toISOString().slice(0, 10);
 }
 
 function japaneseDayType(date) {
@@ -56,7 +49,7 @@ function japaneseDayType(date) {
 }
 
 function compareTrips(first, second) {
-  return first.days - second.days || first.arrival - second.arrival
+  return first.arrival - second.arrival
     || Number(first.romance) - Number(second.romance) || first.feeder.length - second.feeder.length
     || second.feeder[0][0] - first.feeder[0][0] || first.odakyu[1] - second.odakyu[1];
 }
@@ -92,57 +85,49 @@ export function findTrips({ date, minute, transfer: requestedTransfer, odakyuPre
   if (date < scheduleRange.first || date > scheduleRange.last) return results;
   const transfer = { ...transferDefaults, ...requestedTransfer };
 
-  for (const days of [0, 1]) {
-    const serviceDate = offsetDate(date, days);
-    if (serviceDate > scheduleRange.last) break;
-    const dayType = japaneseDayType(serviceDate);
-    const allowedDeparture = days === 0 ? minute : 0;
-    const buses = getHamamatsuBusRuns(serviceDate, holidays.has(serviceDate));
-    const newYearBus = serviceDate >= "2026-12-29" && serviceDate <= "2027-01-03";
-    const saturday = new Date(`${serviceDate}T00:00:00Z`).getUTCDay() === 6;
-    const nagayamaBusDay = newYearBus || holidays.has(serviceDate) ? "weekend" : saturday ? "saturday" : dayType;
-    const shinjukuTrains = availableTrains(odakyuRegular[dayType], odakyu[dayType], odakyuPreference);
-    const shinyuriTrains = availableTrains(shinyuriToOdawaraRegular[dayType], shinyuriToOdawaraRomance[dayType], odakyuPreference);
+  const dayType = japaneseDayType(date);
+  const buses = getHamamatsuBusRuns(date, holidays.has(date));
+  const newYearBus = date >= "2026-12-29" && date <= "2027-01-03";
+  const saturday = new Date(`${date}T00:00:00Z`).getUTCDay() === 6;
+  const nagayamaBusDay = newYearBus || holidays.has(date) ? "weekend" : saturday ? "saturday" : dayType;
+  const shinjukuTrains = availableTrains(odakyuRegular[dayType], odakyu[dayType], odakyuPreference);
+  const shinyuriTrains = availableTrains(shinyuriToOdawaraRegular[dayType], shinyuriToOdawaraRomance[dayType], odakyuPreference);
 
-    const viaShinjuku = initialLegs(keio[dayType], allowedDeparture).sort(compareFeeder);
-    const viaNagayamaBus = initialLegs(nagayamaBus[nagayamaBusDay], allowedDeparture).sort(compareFeeder);
-    const toChofu = initialLegs(keioToChofu[dayType], allowedDeparture).sort(compareFeeder);
-    const viaNagayamaRail = addLeg(toChofu, chofuToKeioNagayama[dayType], transfer.chofu);
-    const viaShinyuriBus = addLeg(viaNagayamaBus, nagayamaToShinyuri[dayType], transfer.nagayama);
-    const viaShinyuriRail = addLeg(viaNagayamaRail, nagayamaToShinyuri[dayType], transfer.nagayama);
-    const alternatives = [
-      ["shinjuku", viaShinjuku, shinjukuTrains, transfer.shinjuku],
-      ["nagayama-bus", viaShinyuriBus, shinyuriTrains, transfer.shinyuri],
-      ["nagayama-rail", viaShinyuriRail, shinyuriTrains, transfer.shinyuri],
-    ];
+  const viaShinjuku = initialLegs(keio[dayType], minute).sort(compareFeeder);
+  const viaNagayamaBus = initialLegs(nagayamaBus[nagayamaBusDay], minute).sort(compareFeeder);
+  const toChofu = initialLegs(keioToChofu[dayType], minute).sort(compareFeeder);
+  const viaNagayamaRail = addLeg(toChofu, chofuToKeioNagayama[dayType], transfer.chofu);
+  const viaShinyuriBus = addLeg(viaNagayamaBus, nagayamaToShinyuri[dayType], transfer.nagayama);
+  const viaShinyuriRail = addLeg(viaNagayamaRail, nagayamaToShinyuri[dayType], transfer.nagayama);
+  const alternatives = [
+    ["shinjuku", viaShinjuku, shinjukuTrains, transfer.shinjuku],
+    ["nagayama-bus", viaShinyuriBus, shinyuriTrains, transfer.shinyuri],
+    ["nagayama-rail", viaShinyuriRail, shinyuriTrains, transfer.shinyuri],
+  ];
 
-    for (const [route, feederRoutes, odawaraTrains, transferTime] of alternatives) {
-      if (results[route]) continue;
-      const choices = [];
-      for (const express of odawaraTrains) {
-        const feeder = feederRoutes.find((legs) => legs.at(-1)[1] + transferTime <= express.train[0]);
-        if (!feeder) continue;
+  for (const [route, feederRoutes, odawaraTrains, transferTime] of alternatives) {
+    const choices = [];
+    for (const express of odawaraTrains) {
+      const feeder = feederRoutes.find((legs) => legs.at(-1)[1] + transferTime <= express.train[0]);
+      if (!feeder) continue;
 
-        for (const bullet of shinkansen) {
-          if (bullet[0] < express.train[1] + transfer.odawara) continue;
-          const bus = buses.find(([departure]) => departure >= bullet[1] + transfer.hamamatsu);
-          if (!bus) continue;
-          choices.push({
-            route,
-            date: serviceDate,
-            days,
-            feeder,
-            odakyu: express.train,
-            romance: express.romance,
-            shinkansen: bullet,
-            local: bus,
-            arrival: bus[1],
-          });
-        }
+      for (const bullet of shinkansen) {
+        if (bullet[0] < express.train[1] + transfer.odawara) continue;
+        const bus = buses.find(([departure]) => departure >= bullet[1] + transfer.hamamatsu);
+        if (!bus) continue;
+        choices.push({
+          route,
+          date,
+          feeder,
+          odakyu: express.train,
+          romance: express.romance,
+          shinkansen: bullet,
+          local: bus,
+          arrival: bus[1],
+        });
       }
-      results[route] = choices.sort(compareTrips)[0] ?? null;
     }
-    if (Object.keys(routeNames).every((route) => results[route])) break;
+    results[route] = choices.sort(compareTrips)[0] ?? null;
   }
 
   results.auto = Object.keys(routeNames).map((route) => results[route]).filter(Boolean).sort(compareTrips)[0] ?? null;

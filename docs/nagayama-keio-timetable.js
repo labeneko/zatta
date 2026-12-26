@@ -8,7 +8,7 @@
 // https://www.navitime.co.jp/diagram/depArrTimeList?arrival=00006197&date=2026-12-12&departure=00004691&hour=04&line=00000274&updown=0
 // https://www.navitime.co.jp/diagram/depArrTimeList?arrival=00001708&date=2026-12-10&departure=00006197&hour=05&line=00000278&updown=1
 
-/*
+/*!
 MIT License
 
 Copyright (c) 2019-2025 Akihiko Kusanagi
