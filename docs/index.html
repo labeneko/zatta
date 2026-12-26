@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f7ec">
+  <meta name="description" content="聖蹟桜ヶ丘駅から小田原乗り換えで遠鉄ストア フードワン高林店へ。出発時刻と乗り換え時間から到着予定を計算します。">
+  <title>おでかけ時刻表｜聖蹟桜ヶ丘からフードワン高林店へ</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top"><span class="brand-icon" aria-hidden="true">✿</span> おでかけ時刻表</a>
+      <nav aria-label="ページ内メニュー">
+        <a href="#route">乗り換え</a>
+        <a href="#tickets">予約</a>
+        <a href="#store">店舗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="top" class="wrap">
+    <section class="hero" aria-labelledby="trip-title">
+      <div class="hero-content">
+        <p class="via"><span aria-hidden="true">✦</span> 小田原乗り換え・ベビーカー対応の目安</p>
+        <h1 id="trip-title"><span>聖蹟桜ヶ丘から</span><span>フードワン高林店へ</span></h1>
+        <div class="eta-card" aria-live="polite" aria-atomic="true">
+          <div>
+            <p class="eta-label" id="eta-label">お店に着く時刻</p>
+            <p class="eta-time" id="eta-time">--:--</p>
+          </div>
+          <div class="eta-meta">
+            <p id="eta-date"></p>
+            <p id="eta-duration">時刻表を読み込み中</p>
+          </div>
+        </div>
+        <noscript><p>到着予定の計算には JavaScript が必要です。</p></noscript>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <img src="./assets/train.webp" alt="" width="960" height="640" fetchpriority="high">
+      </div>
+    </section>
+
+    <section class="panel settings" aria-labelledby="settings-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="settings-title">出発と乗り換えの設定</h2>
+          <p id="clock-status" class="subtle">すべて日本時間（JST）</p>
+        </div>
+        <button class="now-button" type="button" id="now-button"><span aria-hidden="true">↻</span> いま出発</button>
+      </div>
+      <form id="trip-settings" autocomplete="off">
+        <fieldset class="date-fields">
+          <legend>聖蹟桜ヶ丘駅からの出発</legend>
+          <label>日付 <input type="date" id="start-date" required></label>
+          <label>時刻 <input type="time" id="start-time" required></label>
+        </fieldset>
+        <fieldset class="transfer-fields" aria-describedby="transfer-note">
+          <legend>乗り換えにかける時間</legend>
+          <label>新宿 <span class="minute-input"><input id="transfer-shinjuku" type="number" min="5" max="90" step="1" value="18" required><span>分</span></span></label>
+          <label>小田原 <span class="minute-input"><input id="transfer-odawara" type="number" min="5" max="90" step="1" value="15" required><span>分</span></span></label>
+          <label>浜松 <span class="minute-input"><input id="transfer-hamamatsu" type="number" min="5" max="90" step="1" value="15" required><span>分</span></span></label>
+        </fieldset>
+      </form>
+      <p id="transfer-note" class="subtle">初期値はエレベーター移動を見込んだ時間です。各時間を変えると、乗れる便と到着予定が切り替わります。</p>
+      <p id="input-warning" class="input-warning" role="status" hidden></p>
+    </section>
+
+    <section id="route" class="route-section" aria-labelledby="route-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="route-title">乗る電車・バス</h2>
+          <p class="subtle">聖蹟桜ヶ丘駅 → 新宿 → 小田原 → 浜松 → お店</p>
+        </div>
+      </div>
+      <div class="route-options" role="group" aria-label="浜松からの移動手段">
+        <button type="button" data-mode="auto" aria-pressed="true">到着が早い方</button>
+        <button type="button" data-mode="bus" aria-pressed="false">バス</button>
+        <button type="button" data-mode="rail" aria-pressed="false">遠鉄電車＋徒歩</button>
+      </div>
+      <label class="odakyu-pref" for="odakyu-pref">新宿から小田原まで
+        <select id="odakyu-pref">
+          <option value="auto">到着が早い方</option>
+          <option value="romance">ロマンスカー</option>
+          <option value="regular">快速急行・急行</option>
+        </select>
+      </label>
+      <p id="route-summary" class="route-summary" aria-live="polite"></p>
+      <ol id="route-steps" class="timeline"></ol>
+      <p class="subtle timetable-note">時刻表に基づく予定です。運休・遅延・空席状況は各社でご確認ください。バス到着と徒歩は目安です。</p>
+    </section>
+
+    <section class="info-grid" aria-label="予約と店舗情報">
+      <article id="tickets" class="panel info-card">
+        <span class="info-icon ticket-icon" aria-hidden="true">✧</span>
+        <h2>ロマンスカーの予約</h2>
+        <p>小田急新宿駅の地上2・3番ホームから乗車します。当日の発車案内で番線をご確認ください。</p>
+        <p id="romancecar-fare"></p>
+        <a class="primary-link" href="https://www.web-odakyu.com/e-romancecar/" target="_blank" rel="noopener">小田急の予約サイトへ <span aria-hidden="true">↗</span></a>
+      </article>
+      <article id="store" class="panel info-card">
+        <span class="info-icon store-icon" aria-hidden="true">⌂</span>
+        <h2>フードワン高林店</h2>
+        <p>静岡県浜松市中央区高林1-5-20<br>通常営業時間 9:30〜21:00</p>
+        <div class="store-links">
+          <a href="https://www.entstore.co.jp/shop/chuoku/foodone_takabayashi/" target="_blank" rel="noopener">店舗公式情報 <span aria-hidden="true">↗</span></a>
+          <a href="https://map.yahoo.co.jp/v3/place/EXEMrSM8Ut-" target="_blank" rel="noopener">お店の地図 <span aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+    </section>
+
+    <details class="sources">
+      <summary>時刻表・駅構内図の出典</summary>
+      <p id="schedule-range"></p>
+      <ul>
+        <li><a href="https://www.keio.co.jp/train/station/ko27_seiseki-sakuragaoka/" target="_blank" rel="noopener">京王電鉄・聖蹟桜ヶ丘駅</a></li>
+        <li><a href="https://www.keio.co.jp/train/station/station_map/pdf/ko01_shinjuku_floor_map.pdf" target="_blank" rel="noopener">京王電鉄・新宿駅構内図</a></li>
+        <li><a href="https://www.odakyu.jp/station/shinjuku/" target="_blank" rel="noopener">小田急電鉄・新宿駅構内図</a></li>
+        <li><a href="https://www.odakyu.jp/romancecar/timetable/" target="_blank" rel="noopener">小田急電鉄・ロマンスカー時刻表</a></li>
+        <li><a href="https://www.odakyu.jp/station/odawara/" target="_blank" rel="noopener">小田急電鉄・小田原駅構内図</a></li>
+        <li><a href="https://railway.jr-central.co.jp/station-guide/shinkansen/odawara/barrier-free.html" target="_blank" rel="noopener">JR東海・小田原駅のバリアフリー</a></li>
+        <li><a href="https://timetables.jreast.co.jp/timetable/list0382.html" target="_blank" rel="noopener">JR東日本・小田原駅時刻表</a></li>
+        <li><a href="https://transfer-cloud.navitime.biz/entetsu/courses?busstop=00460001" target="_blank" rel="noopener">遠鉄バス・浜松駅のりばと時刻表</a></li>
+        <li><a href="https://train.entetsu.co.jp/station/shinhamamatsu/timetable" target="_blank" rel="noopener">遠州鉄道・新浜松駅時刻表</a></li>
+        <li><a href="https://train.entetsu.co.jp/guide/wheelchair" target="_blank" rel="noopener">遠州鉄道・駅のエレベーター</a></li>
+        <li><a href="https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html" target="_blank" rel="noopener">内閣府・国民の祝日</a></li>
+      </ul>
+    </details>
+  </main>
+  <footer class="site-footer"><span aria-hidden="true">✿</span> おでかけ時刻表</footer>
+</body>
+</html>
