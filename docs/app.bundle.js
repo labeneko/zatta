@@ -2140,6 +2140,14 @@
   var jstOffset = 9 * 60 * millisecondsPerMinute;
   var holidays = /* @__PURE__ */ new Set(["2027-01-01", "2027-01-11", "2027-02-11", "2027-02-23"]);
   var transferDefaults = {
+    shinjuku: 12,
+    chofu: 5,
+    nagayama: 8,
+    shinyuri: 7,
+    odawara: 10,
+    hamamatsu: 10
+  };
+  var relaxedTransfers = {
     shinjuku: 18,
     chofu: 10,
     nagayama: 12,
@@ -2376,6 +2384,8 @@
   var startTime = get("start-time");
   var odakyuPreference = get("odakyu-pref");
   var transferFields = Object.keys(transferDefaults).map((key) => [key, get(`transfer-${key}`)]);
+  var transferPresets = { short: transferDefaults, relaxed: relaxedTransfers };
+  var presetButtons = document.querySelectorAll("[data-transfer-preset]");
   var hamamatsuEta = get("hamamatsu-eta");
   var etaDate = get("eta-date");
   var etaDuration = get("eta-duration");
@@ -2671,6 +2681,10 @@
     const cacheKey = JSON.stringify([now.date, startTime.value, transfer, live, mode, odakyuPreference.value]);
     if (!force && cacheKey === lastRendered) return;
     lastRendered = cacheKey;
+    for (const button of presetButtons) {
+      const preset = transferPresets[button.dataset.transferPreset];
+      button.setAttribute("aria-pressed", String(transferFields.every(([key]) => transfer[key] === preset[key])));
+    }
     warning.hidden = true;
     startDate.dateTime = now.date;
     startDate.textContent = dateText(now.date, false);
@@ -2730,6 +2744,13 @@
     live = false;
     update();
   });
+  function applyTransferPreset(preset) {
+    for (const [key, field] of transferFields) field.value = preset[key];
+    update();
+  }
+  for (const button of presetButtons) {
+    button.addEventListener("click", () => applyTransferPreset(transferPresets[button.dataset.transferPreset]));
+  }
   for (const [, field] of transferFields) field.addEventListener("input", () => update());
   for (const button of document.querySelectorAll("[data-shift]")) {
     button.addEventListener("click", () => shiftTime(Number(button.dataset.shift)));
@@ -2747,7 +2768,7 @@
       update();
     });
   }
-  update();
+  applyTransferPreset(transferDefaults);
   setInterval(update, 5e3);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) update();

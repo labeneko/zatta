@@ -1,4 +1,4 @@
-import { findTrips, formatTime, japanNow, routeNames, scheduleRange, transferDefaults } from "./planner.js";
+import { findTrips, formatTime, japanNow, routeNames, scheduleRange, transferDefaults, relaxedTransfers } from "./planner.js";
 import { romancecarVehicle } from "./romancecar-vehicles.js";
 
 const get = (id) => document.getElementById(id);
@@ -6,6 +6,8 @@ const startDate = get("start-date");
 const startTime = get("start-time");
 const odakyuPreference = get("odakyu-pref");
 const transferFields = Object.keys(transferDefaults).map((key) => [key, get(`transfer-${key}`)]);
+const transferPresets = { short: transferDefaults, relaxed: relaxedTransfers };
+const presetButtons = document.querySelectorAll("[data-transfer-preset]");
 const hamamatsuEta = get("hamamatsu-eta");
 const etaDate = get("eta-date");
 const etaDuration = get("eta-duration");
@@ -298,6 +300,10 @@ function update(force = false) {
   const cacheKey = JSON.stringify([now.date, startTime.value, transfer, live, mode, odakyuPreference.value]);
   if (!force && cacheKey === lastRendered) return;
   lastRendered = cacheKey;
+  for (const button of presetButtons) {
+    const preset = transferPresets[button.dataset.transferPreset];
+    button.setAttribute("aria-pressed", String(transferFields.every(([key]) => transfer[key] === preset[key])));
+  }
   warning.hidden = true;
   startDate.dateTime = now.date;
   startDate.textContent = dateText(now.date, false);
@@ -368,6 +374,14 @@ startTime.addEventListener("input", () => {
   update();
 });
 
+function applyTransferPreset(preset) {
+  for (const [key, field] of transferFields) field.value = preset[key];
+  update();
+}
+
+for (const button of presetButtons) {
+  button.addEventListener("click", () => applyTransferPreset(transferPresets[button.dataset.transferPreset]));
+}
 for (const [, field] of transferFields) field.addEventListener("input", () => update());
 for (const button of document.querySelectorAll("[data-shift]")) {
   button.addEventListener("click", () => shiftTime(Number(button.dataset.shift)));
@@ -388,7 +402,7 @@ for (const button of buttons) {
   });
 }
 
-update();
+applyTransferPreset(transferDefaults);
 setInterval(update, 5_000);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) update();

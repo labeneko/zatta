@@ -11,6 +11,14 @@ const millisecondsPerMinute = 60_000;
 const jstOffset = 9 * 60 * millisecondsPerMinute;
 const holidays = new Set(["2027-01-01", "2027-01-11", "2027-02-11", "2027-02-23"]);
 export const transferDefaults = {
+  shinjuku: 12,
+  chofu: 5,
+  nagayama: 8,
+  shinyuri: 7,
+  odawara: 10,
+  hamamatsu: 10,
+};
+export const relaxedTransfers = {
   shinjuku: 18,
   chofu: 10,
   nagayama: 12,

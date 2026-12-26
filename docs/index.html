@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f9f5e6">
   <meta name="description" content="聖蹟桜ヶ丘駅から小田原経由で浜松駅に着く時刻を計算します。浜松駅から遠鉄ストア フードワン高林店へのバスも案内します。">
   <title>おでかけ時刻表｜聖蹟桜ヶ丘からフードワン高林店へ</title>
-  <link rel="stylesheet" href="./style.css?v=5">
-  <script defer src="./app.bundle.js?v=5"></script>
+  <link rel="stylesheet" href="./style.css?v=6">
+  <script defer src="./app.bundle.js?v=6"></script>
 </head>
 <body>
   <header class="site-header">
@@ -62,17 +62,25 @@
             <button type="button" data-shift="5">5分後</button>
           </div>
         </fieldset>
-        <fieldset class="transfer-fields" aria-describedby="transfer-note">
-          <legend>乗り換えにかける時間</legend>
-          <label>新宿 <span class="minute-input"><input id="transfer-shinjuku" type="number" min="5" max="90" step="1" value="18" required><span>分</span></span></label>
-          <label>調布 <span class="minute-input"><input id="transfer-chofu" type="number" min="5" max="90" step="1" value="10" required><span>分</span></span></label>
-          <label>永山 <span class="minute-input"><input id="transfer-nagayama" type="number" min="5" max="90" step="1" value="12" required><span>分</span></span></label>
-          <label>新百合ヶ丘 <span class="minute-input"><input id="transfer-shinyuri" type="number" min="5" max="90" step="1" value="12" required><span>分</span></span></label>
-          <label>小田原 <span class="minute-input"><input id="transfer-odawara" type="number" min="5" max="90" step="1" value="15" required><span>分</span></span></label>
-          <label>浜松 <span class="minute-input"><input id="transfer-hamamatsu" type="number" min="5" max="90" step="1" value="15" required><span>分</span></span></label>
+        <fieldset class="transfer-fields" aria-labelledby="transfer-title" aria-describedby="transfer-note">
+          <legend>
+            <span class="transfer-heading">
+              <span id="transfer-title">乗り換え時間</span>
+              <span class="transfer-presets" role="group" aria-label="全駅の乗り換え時間をまとめて変更">
+                <button type="button" data-transfer-preset="short" aria-pressed="true">短め</button>
+                <button type="button" data-transfer-preset="relaxed" aria-pressed="false">ゆったり</button>
+              </span>
+            </span>
+          </legend>
+          <label>新宿 <span class="minute-input"><input id="transfer-shinjuku" type="number" min="5" max="90" step="1" required><span>分</span></span></label>
+          <label>調布 <span class="minute-input"><input id="transfer-chofu" type="number" min="5" max="90" step="1" required><span>分</span></span></label>
+          <label>永山 <span class="minute-input"><input id="transfer-nagayama" type="number" min="5" max="90" step="1" required><span>分</span></span></label>
+          <label>新百合ヶ丘 <span class="minute-input"><input id="transfer-shinyuri" type="number" min="5" max="90" step="1" required><span>分</span></span></label>
+          <label>小田原 <span class="minute-input"><input id="transfer-odawara" type="number" min="5" max="90" step="1" required><span>分</span></span></label>
+          <label>浜松 <span class="minute-input"><input id="transfer-hamamatsu" type="number" min="5" max="90" step="1" required><span>分</span></span></label>
         </fieldset>
       </form>
-      <p id="transfer-note" class="subtle">初期値はエレベーター移動を見込んだ時間です。浜松の設定はバスの乗り継ぎに使います。</p>
+      <p id="transfer-note" class="subtle">エレベーターが混みそうなときは「ゆったり」を選べます。駅ごとに1分単位で調整できます。浜松の設定はバスの乗り継ぎ用です。</p>
       <p id="input-warning" class="input-warning" role="status" hidden></p>
     </section>
 
