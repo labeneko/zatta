@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff3e5">
+  <meta name="theme-color" content="#f9f5e6">
   <meta name="description" content="聖蹟桜ヶ丘駅から小田原経由で浜松駅に着く時刻を計算します。浜松駅から遠鉄ストア フードワン高林店へのバスも案内します。">
   <title>おでかけ時刻表｜聖蹟桜ヶ丘からフードワン高林店へ</title>
-  <link rel="stylesheet" href="./style.css?v=4">
-  <script defer src="./app.bundle.js?v=4"></script>
+  <link rel="stylesheet" href="./style.css?v=5">
+  <script defer src="./app.bundle.js?v=5"></script>
 </head>
 <body>
   <header class="site-header">
@@ -84,18 +84,22 @@
         </div>
       </div>
       <div class="route-options" role="group" aria-label="小田原までの経由地">
-        <button type="button" data-mode="auto" aria-pressed="true">最も早い到着 <strong></strong></button>
+        <button type="button" data-mode="auto" aria-pressed="true">おすすめ <strong></strong></button>
         <button type="button" data-mode="shinjuku" aria-pressed="false">新宿経由 <strong></strong></button>
         <button type="button" data-mode="nagayama-bus" aria-pressed="false">永山経由・バス <strong></strong></button>
         <button type="button" data-mode="nagayama-rail" aria-pressed="false">永山経由・電車 <strong></strong></button>
       </div>
-      <label class="odakyu-pref" for="odakyu-pref">小田急線の列車種別
-        <select id="odakyu-pref">
-          <option value="auto">到着が早い方</option>
-          <option value="romance">ロマンスカー</option>
-          <option value="regular">快速急行・急行</option>
-        </select>
-      </label>
+      <div class="odakyu-panel">
+        <label class="odakyu-pref" for="odakyu-pref">小田急線の列車種別
+          <select id="odakyu-pref" autocomplete="off">
+            <option value="prefer-romance" selected>ロマンスカー優先</option>
+            <option value="auto">浜松駅への到着が早い方</option>
+            <option value="romance">ロマンスカーのみ</option>
+            <option value="regular">快速急行・急行のみ</option>
+          </select>
+        </label>
+        <p class="subtle" id="odakyu-note">ロマンスカーで接続できる便を優先し、時間が合わないときは快速急行・急行を案内します。</p>
+      </div>
       <p id="route-summary" class="route-summary" aria-live="polite"></p>
       <ol id="route-steps" class="timeline"></ol>
       <p class="subtle timetable-note">時刻表に基づく予定です。運休・遅延・空席状況は各社でご確認ください。</p>
@@ -108,6 +112,9 @@
         <p id="romancecar-boarding">永山経由は新百合ヶ丘駅、新宿経由は小田急新宿駅から乗車します。</p>
         <p id="romancecar-fare"></p>
         <a class="primary-link" href="https://www.web-odakyu.com/e-romancecar/" target="_blank" rel="noopener">小田急の予約サイトへ <span aria-hidden="true">↗</span></a>
+        <div class="store-links">
+          <a href="https://www.odakyu.jp/odakyuapp/" target="_blank" rel="noopener">当日の車型・運行情報（小田急アプリ） <span aria-hidden="true">↗</span></a>
+        </div>
       </article>
       <article id="store" class="panel info-card">
         <span class="info-icon store-icon" aria-hidden="true">⌂</span>
@@ -132,6 +139,7 @@
         <li><a href="https://www.odakyu.jp/station/shin_yurigaoka/homeview/" target="_blank" rel="noopener">小田急電鉄・新百合ヶ丘駅構内図</a></li>
         <li><a href="https://www.odakyu.jp/station/shinjuku/" target="_blank" rel="noopener">小田急電鉄・新宿駅構内図</a></li>
         <li><a href="https://www.odakyu.jp/romancecar/timetable/" target="_blank" rel="noopener">小田急電鉄・ロマンスカー時刻表</a></li>
+        <li><a href="https://www.odakyu.jp/romancecar/news/makhce0000003vqg-att/makhce0000003vqn.pdf" target="_blank" rel="noopener">小田急電鉄・日別GSE運行予定表（12・1月）</a></li>
         <li><a href="https://www.odakyu.jp/station/odawara/" target="_blank" rel="noopener">小田急電鉄・小田原駅構内図</a></li>
         <li><a href="https://railway.jr-central.co.jp/station-guide/shinkansen/odawara/barrier-free.html" target="_blank" rel="noopener">JR東海・小田原駅のバリアフリー</a></li>
         <li><a href="https://timetables.jreast.co.jp/timetable/list0382.html" target="_blank" rel="noopener">JR東日本・小田原駅時刻表</a></li>

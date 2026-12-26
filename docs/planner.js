@@ -80,10 +80,13 @@ function availableTrains(regular, romance, preference) {
   ];
 }
 
-export function findTrips({ date, minute, transfer: requestedTransfer, odakyuPreference = "auto" }) {
+export function findTrips({ date, minute, transfer: requestedTransfer, odakyuPreference = "prefer-romance" }) {
   const results = { auto: null, shinjuku: null, "nagayama-bus": null, "nagayama-rail": null };
   if (date < scheduleRange.first || date > scheduleRange.last) return results;
   const transfer = { ...transferDefaults, ...requestedTransfer };
+  const sortTrips = odakyuPreference === "prefer-romance"
+    ? (first, second) => Number(second.romance) - Number(first.romance) || compareTrips(first, second)
+    : compareTrips;
 
   const dayType = japaneseDayType(date);
   const buses = getHamamatsuBusRuns(date, holidays.has(date));
@@ -116,6 +119,7 @@ export function findTrips({ date, minute, transfer: requestedTransfer, odakyuPre
         choices.push({
           route,
           date,
+          dayType,
           feeder,
           odakyu: express.train,
           romance: express.romance,
@@ -123,7 +127,7 @@ export function findTrips({ date, minute, transfer: requestedTransfer, odakyuPre
         });
       }
     }
-    const trip = choices.sort(compareTrips)[0];
+    const trip = choices.sort(sortTrips)[0];
     if (trip) {
       const earliestBus = trip.shinkansen[1] + transfer.hamamatsu;
       const local = buses.find(([departure]) => departure >= earliestBus) ?? null;
@@ -131,6 +135,6 @@ export function findTrips({ date, minute, transfer: requestedTransfer, odakyuPre
     }
   }
 
-  results.auto = Object.keys(routeNames).map((route) => results[route]).filter(Boolean).sort(compareTrips)[0] ?? null;
+  results.auto = Object.keys(routeNames).map((route) => results[route]).filter(Boolean).sort(sortTrips)[0] ?? null;
   return results;
 }

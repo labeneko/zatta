@@ -2195,10 +2195,11 @@
       ...preference !== "romance" ? regular.map((train) => ({ train, romance: false })) : []
     ];
   }
-  function findTrips({ date, minute, transfer: requestedTransfer, odakyuPreference: odakyuPreference2 = "auto" }) {
+  function findTrips({ date, minute, transfer: requestedTransfer, odakyuPreference: odakyuPreference2 = "prefer-romance" }) {
     const results = { auto: null, shinjuku: null, "nagayama-bus": null, "nagayama-rail": null };
     if (date < scheduleRange.first || date > scheduleRange.last) return results;
     const transfer = { ...transferDefaults, ...requestedTransfer };
+    const sortTrips = odakyuPreference2 === "prefer-romance" ? (first, second) => Number(second.romance) - Number(first.romance) || compareTrips(first, second) : compareTrips;
     const dayType = japaneseDayType(date);
     const buses = getHamamatsuBusRuns(date, holidays.has(date));
     const newYearBus = date >= "2026-12-29" && date <= "2027-01-03";
@@ -2227,6 +2228,7 @@
           choices.push({
             route,
             date,
+            dayType,
             feeder,
             odakyu: express.train,
             romance: express.romance,
@@ -2234,15 +2236,138 @@
           });
         }
       }
-      const trip = choices.sort(compareTrips)[0];
+      const trip = choices.sort(sortTrips)[0];
       if (trip) {
         const earliestBus = trip.shinkansen[1] + transfer.hamamatsu;
         const local = buses.find(([departure]) => departure >= earliestBus) ?? null;
         results[route] = { ...trip, local };
       }
     }
-    results.auto = Object.keys(routeNames).map((route) => results[route]).filter(Boolean).sort(compareTrips)[0] ?? null;
+    results.auto = Object.keys(routeNames).map((route) => results[route]).filter(Boolean).sort(sortTrips)[0] ?? null;
     return results;
+  }
+
+  // docs/romancecar-vehicles.js
+  var diagramSources = {
+    weekday: "https://www.odakyu.jp/romancecar/timetable/weekday/down/",
+    weekend: "https://www.odakyu.jp/romancecar/timetable/holiday/down/"
+  };
+  var gseSource = "https://www.odakyu.jp/romancecar/news/makhce0000003vqg-att/makhce0000003vqn.pdf";
+  var vehicleLabels = {
+    GSE: "GSE\uFF0870000\u5F62\uFF09",
+    MSE: "MSE\uFF0860000\u5F62\uFF09",
+    EXE: "EXE\uFF0FEXE\u03B1\uFF0830000\u5F62\uFF09"
+  };
+  var regularVehicles = {
+    weekday: {
+      "\u3055\u304C\u307F91\u53F7": ["varies", "0791-420"],
+      "\u306F\u3053\u306D41\u53F7": ["EXE"],
+      "\u306F\u3053\u306D21\u53F7": ["varies"],
+      "\u306F\u3053\u306D1\u53F7": ["EXE"],
+      "\u306F\u3053\u306D71\u53F7": ["MSE"],
+      "\u3055\u304C\u307F51\u53F7": ["varies"],
+      "\u306F\u3053\u306D3\u53F7": ["varies", "0003-600"],
+      "\u306F\u3053\u306D5\u53F7": ["EXE"],
+      "\u306F\u3053\u306D23\u53F7": ["EXE"],
+      "\u306F\u3053\u306D7\u53F7": ["varies"],
+      "\u306F\u3053\u306D25\u53F7": ["EXE"],
+      "\u306F\u3053\u306D9\u53F7": ["MSE"],
+      "\u306F\u3053\u306D27\u53F7": ["varies", "0727-800"],
+      "\u306F\u3053\u306D11\u53F7": ["varies"],
+      "\u3055\u304C\u307F53\u53F7": ["EXE"],
+      "\u306F\u3053\u306D13\u53F7": ["EXE"],
+      "\u3055\u304C\u307F55\u53F7": ["varies"],
+      "\u306F\u3053\u306D29\u53F7": ["varies", "0729-960"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A41\u53F7": ["varies", "0601-1020"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A43\u53F7": ["varies"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A45\u53F7": ["EXE"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A49\u53F7": ["EXE"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A413\u53F7": ["EXE"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A419\u53F7": ["EXE"]
+    },
+    weekend: {
+      "\u306F\u3053\u306D1\u53F7": ["EXE"],
+      "\u306F\u3053\u306D31\u53F7": ["EXE"],
+      "\u306F\u3053\u306D3\u53F7": ["varies", "0003-480"],
+      "\u306F\u3053\u306D33\u53F7": ["EXE"],
+      "\u30B9\u30FC\u30D1\u30FC\u306F\u3053\u306D5\u53F7": ["EXE"],
+      "\u306F\u3053\u306D7\u53F7": ["EXE"],
+      "\u3055\u304C\u307F11\u53F7": ["MSE"],
+      "\u30B9\u30FC\u30D1\u30FC\u306F\u3053\u306D9\u53F7": ["GSE", "0709-600"],
+      "\u306F\u3053\u306D35\u53F7": ["EXE"],
+      "\u306F\u3053\u306D11\u53F7": ["varies"],
+      "\u306F\u3053\u306D13\u53F7": ["EXE"],
+      "\u306F\u3053\u306D15\u53F7": ["varies", "0315-680"],
+      "\u306F\u3053\u306D17\u53F7": ["EXE"],
+      "\u306F\u3053\u306D37\u53F7": ["EXE"],
+      "\u306F\u3053\u306D61\u53F7": ["MSE"],
+      "\u306F\u3053\u306D19\u53F7": ["EXE"],
+      "\u306F\u3053\u306D21\u53F7": ["GSE", "0321-800"],
+      "\u306F\u3053\u306D23\u53F7": ["EXE"],
+      "\u306F\u3053\u306D39\u53F7": ["EXE"],
+      "\u306F\u3053\u306D25\u53F7": ["varies", "0025-900"],
+      "\u306F\u3053\u306D41\u53F7": ["EXE"],
+      "\u306F\u3053\u306D27\u53F7": ["EXE"],
+      "\u3055\u304C\u307F51\u53F7": ["MSE"],
+      "\u306F\u3053\u306D29\u53F7": ["EXE"],
+      "\u3055\u304C\u307F53\u53F7": ["EXE"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A41\u53F7": ["GSE", "0601-1020"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A43\u53F7": ["EXE"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A45\u53F7": ["varies"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A47\u53F7": ["EXE"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A49\u53F7": ["EXE"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A411\u53F7": ["MSE", "0611-1180"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A413\u53F7": ["EXE"],
+      "\u30DB\u30FC\u30E0\u30A6\u30A7\u30A417\u53F7": ["EXE"]
+    }
+  };
+  var gseOperatingDays = {
+    "2026-12": {
+      "0791-420": [1, 2, 3, 7, 8, 9, 10, 14, 15, 16, 18, 21, 22, 23, 24, 28, 29],
+      "0003-480": [27, 30, 31],
+      "0003-600": [1, 2, 3, 7, 8, 9, 10, 14, 15, 16, 18, 21, 22, 23, 24, 28, 29],
+      "0709-600": [5, 6, 12, 13, 19, 20, 26, 27, 30, 31],
+      "0315-680": [27, 30, 31],
+      "0727-800": [1, 2, 3, 7, 8, 9, 10, 14, 15, 16, 18, 21, 22, 23, 24, 28, 29],
+      "0321-800": [5, 6, 12, 13, 19, 20, 26, 27, 30, 31],
+      "0025-900": [27, 30, 31],
+      "0729-960": [4, 11, 17, 25, 28],
+      "0601-1020": [1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31],
+      "0611-1180": [4, 11, 17, 25, 28]
+    },
+    "2027-01": {
+      "0791-420": [4, 5, 6, 7, 8, 12, 13, 14, 15, 18, 19, 20, 21, 22, 25, 26, 27, 28, 29],
+      "0003-480": [1, 2, 3, 9, 10, 11, 16, 17, 23, 24, 30, 31],
+      "0003-600": [4, 5, 6, 7, 8, 12, 13, 14, 15, 18, 19, 20, 21, 22, 25, 26, 27, 28, 29],
+      "0709-600": [1, 2, 3, 9, 10, 11, 16, 17, 23, 24, 30, 31],
+      "0315-680": [1, 2, 3, 9, 10, 11, 16, 17, 23, 24, 30, 31],
+      "0727-800": [4, 5, 6, 7, 8, 12, 13, 14, 15, 18, 19, 20, 21, 22, 25, 26, 27, 28, 29],
+      "0321-800": [1, 2, 3, 9, 10, 11, 16, 17, 23, 24, 30, 31],
+      "0025-900": [1, 2, 3, 9, 10, 11, 16, 17, 23, 24, 30, 31],
+      "0729-960": [4, 5, 6, 7, 8, 13, 14, 15, 18, 19, 20, 21, 22, 25, 27, 29],
+      "0601-1020": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31],
+      "0611-1180": [4, 5, 6, 7, 8, 13, 14, 15, 18, 19, 20, 21, 22, 25, 27, 29]
+    }
+  };
+  function romancecarVehicle(trainName, dayType, serviceDate) {
+    if (typeof serviceDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(serviceDate) || serviceDate < "2026-03-14" || serviceDate > "2027-03-12") return null;
+    const schedule = regularVehicles[dayType];
+    if (!schedule || !Object.hasOwn(schedule, trainName)) return null;
+    const [type, trainKey] = schedule[trainName];
+    const month = serviceDate.slice(0, 7);
+    const dateSpecificSchedule = gseOperatingDays[month]?.[trainKey];
+    const monthlySource = `${gseSource}#page=${month === "2026-12" ? 1 : 2}`;
+    if (dateSpecificSchedule?.includes(Number(serviceDate.slice(8)))) {
+      return { label: vehicleLabels.GSE, status: "scheduled", sourceUrl: monthlySource };
+    }
+    if (type === "varies" || type === "GSE" && dateSpecificSchedule) {
+      return {
+        label: "\u8ECA\u578B\u306F\u5F53\u65E5\u306E\u6848\u5185\u3067\u78BA\u8A8D",
+        status: "varies",
+        sourceUrl: type === "GSE" ? monthlySource : diagramSources[dayType]
+      };
+    }
+    return { label: vehicleLabels[type], status: "scheduled", sourceUrl: diagramSources[dayType] };
   }
 
   // docs/app.js
@@ -2260,18 +2385,21 @@
   var buttons = [...document.querySelectorAll(".route-options button")];
   var reservationUrl = "https://www.web-odakyu.com/e-romancecar/";
   var fareUrl = "https://www.odakyu.jp/romancecar/charges/";
+  var romancecarTimetable = "https://www.odakyu.jp/romancecar/timetable/";
   var nagayamaStation = "https://www.odakyu.jp/station/odakyu_nagayama/";
   var shinyuriMap = "https://www.odakyu.jp/station/shin_yurigaoka/homeview/";
   var boardingInfo = {
     shinjuku: {
       station: "\u5C0F\u7530\u6025\u65B0\u5BBF\u99C5",
       platform: "\u5C0F\u7530\u6025\u65B0\u5BBF\u99C51\u968E\u306E2\u30FB3\u756A\u30DB\u30FC\u30E0",
-      fare: "\u5927\u4EBA950\u5186\uFF0F1,000\u5186\u3001\u5C0F\u5150480\u5186\uFF0F500\u5186"
+      adult: [950, 1e3],
+      child: [480, 500]
     },
     shinyuri: {
       station: "\u65B0\u767E\u5408\u30F6\u4E18\u99C5",
       platform: "\u65B0\u767E\u5408\u30F6\u4E18\u99C5\u306E\u5C0F\u7530\u539F\u65B9\u97621\u30FB2\u756A\u30DB\u30FC\u30E0",
-      fare: "\u5927\u4EBA700\u5186\uFF0F750\u5186\u3001\u5C0F\u5150350\u5186\uFF0F380\u5186"
+      adult: [700, 750],
+      child: [350, 380]
     }
   };
   var live = true;
@@ -2292,8 +2420,11 @@
     const rest = minutes % 60;
     return hours ? `${hours}\u6642\u9593${rest}\u5206` : `${rest}\u5206`;
   }
+  function expressFares(prices) {
+    return prices.map((price) => `${price.toLocaleString("ja-JP")}\u5186`).join("\uFF0F");
+  }
   function fareText(info) {
-    return `\u7279\u6025\u6599\u91D1\u306F${info.fare}\uFF08\u30C1\u30B1\u30C3\u30C8\u30EC\u30B9\uFF0F\u901A\u5E38\uFF09\u3002\u4E57\u8ECA\u5238\u306F\u5225\u9014\u5FC5\u8981\u3067\u3059\u3002`;
+    return `\u7279\u6025\u6599\u91D1\u306F\u5927\u4EBA${expressFares(info.adult)}\u3001\u5C0F\u5150${expressFares(info.child)}\uFF08\u30C1\u30B1\u30C3\u30C8\u30EC\u30B9\uFF0F\u901A\u5E38\uFF09\u3002\u4E57\u8ECA\u5238\u306F\u5225\u9014\u5FC5\u8981\u3067\u3059\u3002`;
   }
   function ride(run, category, label, name, detail, link) {
     return { category, label, name, detail, link, departure: run[0], arrival: run[1] };
@@ -2380,21 +2511,50 @@
     );
     return legs;
   }
+  function odakyuLeg(trip, boarding) {
+    const name = trip.odakyu[2];
+    if (!trip.romance) {
+      return ride(
+        trip.odakyu,
+        "rail",
+        "\u5C0F\u7530\u6025",
+        `\u5C0F\u7530\u6025\u7DDA ${name} \u2192 \u5C0F\u7530\u539F\u99C5`,
+        `${boarding.station}\u306E\u767A\u8ECA\u6848\u5185\u3067\u756A\u7DDA\u3092\u3054\u78BA\u8A8D\u304F\u3060\u3055\u3044\u3002`
+      );
+    }
+    const number = name.match(/\d+号$/u)?.[0];
+    const service = number ? name.slice(0, -number.length) : name;
+    const vehicle = romancecarVehicle(name, trip.dayType, trip.date);
+    const leg = ride(
+      trip.odakyu,
+      "romance",
+      "\u7279\u6025",
+      "\u30ED\u30DE\u30F3\u30B9\u30AB\u30FC \u2192 \u5C0F\u7530\u539F\u99C5",
+      `${boarding.platform}\u304B\u3089\u4E57\u8ECA\u3002\u5F53\u65E5\u306E\u767A\u8ECA\u6848\u5185\u3067\u756A\u7DDA\u3068\u8ECA\u578B\u3092\u3054\u78BA\u8A8D\u304F\u3060\u3055\u3044\u3002`,
+      ["\u7A7A\u5E2D\u78BA\u8A8D\u30FB\u7279\u6025\u5238\u8CFC\u5165", reservationUrl]
+    );
+    return {
+      ...leg,
+      facts: [
+        { title: "\u7A2E\u5225", value: service },
+        ...number ? [{ title: "\u53F7\u6570", value: number }] : [],
+        {
+          title: vehicle?.status === "scheduled" ? "\u8ECA\u578B\uFF08\u4E88\u5B9A\uFF09" : "\u8ECA\u578B",
+          value: vehicle?.label ?? "\u516C\u5F0F\u6642\u523B\u8868\u3067\u78BA\u8A8D",
+          url: vehicle?.sourceUrl ?? romancecarTimetable
+        },
+        { title: "\u5927\u4EBA\u306E\u7279\u6025\u6599\u91D1", value: expressFares(boarding.adult), fare: true },
+        { title: "\u5C0F\u5150\u306E\u7279\u6025\u6599\u91D1", value: expressFares(boarding.child), fare: true }
+      ]
+    };
+  }
   function routeLegs(trip, transfer) {
     const viaShinjuku = trip.route === "shinjuku";
     const boarding = viaShinjuku ? boardingInfo.shinjuku : boardingInfo.shinyuri;
     const feeder = viaShinjuku ? shinjukuLegs(trip, transfer) : nagayamaLegs(trip, transfer);
-    const odakyuName = trip.odakyu[2];
     const legs = [
       ...feeder,
-      ride(
-        trip.odakyu,
-        trip.romance ? "romance" : "rail",
-        trip.romance ? "\u7279\u6025" : "\u5C0F\u7530\u6025",
-        `${trip.romance ? "\u30ED\u30DE\u30F3\u30B9\u30AB\u30FC " : "\u5C0F\u7530\u6025\u7DDA "}${odakyuName} \u2192 \u5C0F\u7530\u539F\u99C5`,
-        trip.romance ? `${boarding.platform}\u304B\u3089\u4E57\u8ECA\u3002\u5F53\u65E5\u306E\u767A\u8ECA\u6848\u5185\u3067\u756A\u7DDA\u3092\u78BA\u8A8D\u3002${fareText(boarding)}` : `${boarding.station}\u306E\u767A\u8ECA\u6848\u5185\u3067\u756A\u7DDA\u3092\u3054\u78BA\u8A8D\u304F\u3060\u3055\u3044\u3002`,
-        trip.romance ? ["\u7A7A\u5E2D\u78BA\u8A8D\u30FB\u7279\u6025\u5238\u8CFC\u5165", reservationUrl] : void 0
-      ),
+      odakyuLeg(trip, boarding),
       connection(
         trip.odakyu,
         trip.shinkansen,
@@ -2435,6 +2595,24 @@
     link.rel = "noopener";
     return link;
   }
+  function addRomancecarFacts(body, facts) {
+    const list = document.createElement("dl");
+    list.className = "train-facts";
+    for (const fact of facts) {
+      const item = document.createElement("div");
+      item.className = fact.fare ? "train-fact train-fare" : "train-fact";
+      const title = document.createElement("dt");
+      title.textContent = fact.title;
+      const value = document.createElement("dd");
+      if (fact.url) value.append(externalLink(fact.value, fact.url));
+      else value.textContent = fact.value;
+      item.append(title, value);
+      list.append(item);
+    }
+    const note = document.createElement("p");
+    note.textContent = "\u7279\u6025\u6599\u91D1\u306F\u30C1\u30B1\u30C3\u30C8\u30EC\u30B9\uFF0F\u901A\u5E38\u306E\u9806\u3067\u3059\u3002\u4E57\u8ECA\u5238\u306F\u5225\u9014\u5FC5\u8981\u3067\u3059\u3002";
+    body.append(list, note);
+  }
   function makeStep(leg) {
     const item = document.createElement("li");
     item.className = "step";
@@ -2461,6 +2639,7 @@
     const detail = document.createElement("p");
     detail.textContent = leg.detail;
     body.append(heading, detail);
+    if (leg.facts) addRomancecarFacts(body, leg.facts);
     if (leg.link) body.append(externalLink(...leg.link));
     item.append(times, tag, body);
     return item;
@@ -2495,6 +2674,7 @@
     warning.hidden = true;
     startDate.dateTime = now.date;
     startDate.textContent = dateText(now.date, false);
+    get("odakyu-note").hidden = odakyuPreference.value !== "prefer-romance";
     if (now.date < scheduleRange.first || now.date > scheduleRange.last) {
       showRouteEstimates();
       displayNoRoute(`\u4ECA\u65E5\u306E\u6642\u523B\u8868\u306F\u53CE\u9332\u671F\u9593\u5916\u3067\u3059\u3002\u53CE\u9332\u671F\u9593\u306F ${dateText(scheduleRange.first)}\u301C${dateText(scheduleRange.last)} \u3067\u3059\u3002`);
@@ -2533,7 +2713,8 @@
     hamamatsuEta.textContent = formatTime(trip.shinkansen[1]);
     etaDate.textContent = dateText(trip.date, false);
     etaDuration.textContent = `\u51FA\u767A\u8A2D\u5B9A\u304B\u3089 \u7D04${elapsed(trip.shinkansen[1] - chosenMinute)}`;
-    summary.textContent = `${routeNames[trip.route]}\u3002\u8056\u8E5F\u685C\u30F6\u4E18 ${formatTime(trip.feeder[0][0])} \u767A\u3002`;
+    const fallback = odakyuPreference.value === "prefer-romance" && !trip.romance ? ` \u3053\u306E\u7D4C\u7531\u5730\u3067\u306F${trip.odakyu[2]}\u3067\u63A5\u7D9A\u3057\u307E\u3059\u3002` : "";
+    summary.textContent = `${routeNames[trip.route]}\u3002\u8056\u8E5F\u685C\u30F6\u4E18 ${formatTime(trip.feeder[0][0])} \u767A\u3002${fallback}`;
     steps.replaceChildren(...routeLegs(trip, transfer).map(makeStep));
     updateReservation(trip);
   }

@@ -1,4 +1,5 @@
 import { findTrips, formatTime, japanNow, routeNames, scheduleRange, transferDefaults } from "./planner.js";
+import { romancecarVehicle } from "./romancecar-vehicles.js";
 
 const get = (id) => document.getElementById(id);
 const startDate = get("start-date");
@@ -15,18 +16,21 @@ const buttons = [...document.querySelectorAll(".route-options button")];
 
 const reservationUrl = "https://www.web-odakyu.com/e-romancecar/";
 const fareUrl = "https://www.odakyu.jp/romancecar/charges/";
+const romancecarTimetable = "https://www.odakyu.jp/romancecar/timetable/";
 const nagayamaStation = "https://www.odakyu.jp/station/odakyu_nagayama/";
 const shinyuriMap = "https://www.odakyu.jp/station/shin_yurigaoka/homeview/";
 const boardingInfo = {
   shinjuku: {
     station: "小田急新宿駅",
     platform: "小田急新宿駅1階の2・3番ホーム",
-    fare: "大人950円／1,000円、小児480円／500円",
+    adult: [950, 1000],
+    child: [480, 500],
   },
   shinyuri: {
     station: "新百合ヶ丘駅",
     platform: "新百合ヶ丘駅の小田原方面1・2番ホーム",
-    fare: "大人700円／750円、小児350円／380円",
+    adult: [700, 750],
+    child: [350, 380],
   },
 };
 
@@ -52,8 +56,12 @@ function elapsed(minutes) {
   return hours ? `${hours}時間${rest}分` : `${rest}分`;
 }
 
+function expressFares(prices) {
+  return prices.map((price) => `${price.toLocaleString("ja-JP")}円`).join("／");
+}
+
 function fareText(info) {
-  return `特急料金は${info.fare}（チケットレス／通常）。乗車券は別途必要です。`;
+  return `特急料金は大人${expressFares(info.adult)}、小児${expressFares(info.child)}（チケットレス／通常）。乗車券は別途必要です。`;
 }
 
 function ride(run, category, label, name, detail, link) {
@@ -129,21 +137,44 @@ function nagayamaLegs(trip, transfer) {
   return legs;
 }
 
+function odakyuLeg(trip, boarding) {
+  const name = trip.odakyu[2];
+  if (!trip.romance) {
+    return ride(trip.odakyu, "rail", "小田急", `小田急線 ${name} → 小田原駅`,
+      `${boarding.station}の発車案内で番線をご確認ください。`);
+  }
+
+  const number = name.match(/\d+号$/u)?.[0];
+  const service = number ? name.slice(0, -number.length) : name;
+  const vehicle = romancecarVehicle(name, trip.dayType, trip.date);
+  const leg = ride(
+    trip.odakyu, "romance", "特急", "ロマンスカー → 小田原駅",
+    `${boarding.platform}から乗車。当日の発車案内で番線と車型をご確認ください。`,
+    ["空席確認・特急券購入", reservationUrl],
+  );
+  return {
+    ...leg,
+    facts: [
+      { title: "種別", value: service },
+      ...(number ? [{ title: "号数", value: number }] : []),
+      {
+        title: vehicle?.status === "scheduled" ? "車型（予定）" : "車型",
+        value: vehicle?.label ?? "公式時刻表で確認",
+        url: vehicle?.sourceUrl ?? romancecarTimetable,
+      },
+      { title: "大人の特急料金", value: expressFares(boarding.adult), fare: true },
+      { title: "小児の特急料金", value: expressFares(boarding.child), fare: true },
+    ],
+  };
+}
+
 function routeLegs(trip, transfer) {
   const viaShinjuku = trip.route === "shinjuku";
   const boarding = viaShinjuku ? boardingInfo.shinjuku : boardingInfo.shinyuri;
   const feeder = viaShinjuku ? shinjukuLegs(trip, transfer) : nagayamaLegs(trip, transfer);
-  const odakyuName = trip.odakyu[2];
   const legs = [
     ...feeder,
-    ride(
-      trip.odakyu, trip.romance ? "romance" : "rail", trip.romance ? "特急" : "小田急",
-      `${trip.romance ? "ロマンスカー " : "小田急線 "}${odakyuName} → 小田原駅`,
-      trip.romance
-        ? `${boarding.platform}から乗車。当日の発車案内で番線を確認。${fareText(boarding)}`
-        : `${boarding.station}の発車案内で番線をご確認ください。`,
-      trip.romance ? ["空席確認・特急券購入", reservationUrl] : undefined,
-    ),
+    odakyuLeg(trip, boarding),
     connection(
       trip.odakyu, trip.shinkansen, transfer.odawara, "小田原駅で東海道新幹線へ",
       "エレベーターで小田急改札へ。「西口・新幹線」の表示に沿って西口側のエレベーターで新幹線改札階へ。改札内のエレベーターで下り13番線へ。",
@@ -181,6 +212,25 @@ function externalLink(text, url) {
   return link;
 }
 
+function addRomancecarFacts(body, facts) {
+  const list = document.createElement("dl");
+  list.className = "train-facts";
+  for (const fact of facts) {
+    const item = document.createElement("div");
+    item.className = fact.fare ? "train-fact train-fare" : "train-fact";
+    const title = document.createElement("dt");
+    title.textContent = fact.title;
+    const value = document.createElement("dd");
+    if (fact.url) value.append(externalLink(fact.value, fact.url));
+    else value.textContent = fact.value;
+    item.append(title, value);
+    list.append(item);
+  }
+  const note = document.createElement("p");
+  note.textContent = "特急料金はチケットレス／通常の順です。乗車券は別途必要です。";
+  body.append(list, note);
+}
+
 function makeStep(leg) {
   const item = document.createElement("li");
   item.className = "step";
@@ -210,6 +260,7 @@ function makeStep(leg) {
   detail.textContent = leg.detail;
   body.append(heading, detail);
 
+  if (leg.facts) addRomancecarFacts(body, leg.facts);
   if (leg.link) body.append(externalLink(...leg.link));
 
   item.append(times, tag, body);
@@ -250,6 +301,7 @@ function update(force = false) {
   warning.hidden = true;
   startDate.dateTime = now.date;
   startDate.textContent = dateText(now.date, false);
+  get("odakyu-note").hidden = odakyuPreference.value !== "prefer-romance";
 
   if (now.date < scheduleRange.first || now.date > scheduleRange.last) {
     showRouteEstimates();
@@ -294,7 +346,10 @@ function update(force = false) {
   hamamatsuEta.textContent = formatTime(trip.shinkansen[1]);
   etaDate.textContent = dateText(trip.date, false);
   etaDuration.textContent = `出発設定から 約${elapsed(trip.shinkansen[1] - chosenMinute)}`;
-  summary.textContent = `${routeNames[trip.route]}。聖蹟桜ヶ丘 ${formatTime(trip.feeder[0][0])} 発。`;
+  const fallback = odakyuPreference.value === "prefer-romance" && !trip.romance
+    ? ` この経由地では${trip.odakyu[2]}で接続します。`
+    : "";
+  summary.textContent = `${routeNames[trip.route]}。聖蹟桜ヶ丘 ${formatTime(trip.feeder[0][0])} 発。${fallback}`;
   steps.replaceChildren(...routeLegs(trip, transfer).map(makeStep));
   updateReservation(trip);
 }
